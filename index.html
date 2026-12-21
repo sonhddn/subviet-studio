@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SubViet Studio — Dịch Phim Trung & Tách Sub Douyin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            studio: {
+              bg: '#0b0f17',
+              panel: '#131926',
+              card: '#1a2234',
+              border: '#273248',
+              accent: '#6366f1',
+              accentHover: '#4f46e5'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #0f1522; }
+    ::-webkit-scrollbar-thumb { background: #2c3852; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #415175; }
+    .sub-row-active {
+      background: rgba(99, 102, 241, 0.16) !important;
+      box-shadow: inset 3px 0 0 #818cf8;
+    }
+  </style>
+</head>
+<body class="bg-studio-bg text-slate-100 min-h-screen flex flex-col font-sans antialiased selection:bg-indigo-500/30">
+
+  <!-- TOP HEADER & CONFIGURATION BAR -->
+  <header class="border-b border-studio-border bg-studio-panel/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-[1440px] mx-auto px-4 py-3 flex flex-col gap-3">
+      <!-- Brand Row -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-rose-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 font-bold text-white text-sm">
+            SV
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
+              SubViet Studio
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                CN → VI
+              </span>
+            </h1>
+            <p class="text-xs text-slate-400">Tách sub Douyin không logo • Dịch phim AI • Xuất USB trực tiếp</p>
+          </div>
+        </div>
+
+        <!-- Backend Health Badge -->
+        <div class="flex items-center gap-2">
+          <div id="backendStatusBadge" class="flex items-center gap-2 text-xs px-3 py-1.5 rounded-lg bg-studio-card border border-studio-border text-slate-300">
+            <span id="backendDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+            <span id="backendStatusText">Backend: Chưa kiểm tra</span>
+          </div>
+          <button id="btnPingBackend" type="button" title="Kiểm tra kết nối Backend"
+            class="text-xs px-3 py-1.5 rounded-lg bg-studio-card hover:bg-slate-800 border border-studio-border text-slate-200 transition">
+            Kiểm tra
+          </button>
+        </div>
+      </div>
+
+      <!-- Compact Config Inputs -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
+        <!-- Backend API URL -->
+        <div class="lg:col-span-4">
+          <label class="block text-[11px] font-medium text-slate-400 mb-1">Backend API URL (Localhost / Render / HF)</label>
+          <input id="inputBackendUrl" type="url" placeholder="http://localhost:8000"
+            class="w-full px-3 py-1.5 text-xs sm:text-sm rounded-lg bg-studio-bg border border-studio-border focus:border-indigo-500 focus:outline-none text-slate-100 placeholder-slate-500" />
+        </div>
+
+        <!-- Gemini API Key -->
+        <div class="lg:col-span-4">
+          <label class="block text-[11px] font-medium text-slate-400 mb-1">Gemini API Key (Dịch trực tiếp trên trình duyệt)</label>
+          <div class="relative flex items-center">
+            <input id="inputGeminiKey" type="password" placeholder="AIzaSy..."
+              class="w-full pl-3 pr-16 py-1.5 text-xs sm:text-sm rounded-lg bg-studio-bg border border-studio-border focus:border-indigo-500 focus:outline-none text-slate-100 placeholder-slate-500" />
+            <button id="btnToggleKey" type="button"
+              class="absolute right-1.5 px-2 py-1 text-[11px] rounded bg-studio-card hover:bg-slate-700 text-slate-300 border border-studio-border">
+              Hiện
+            </button>
+          </div>
+        </div>
+
+        <!-- Gemini Model -->
+        <div class="lg:col-span-2">
+          <label class="block text-[11px] font-medium text-slate-400 mb-1">Model Gemini</label>
+          <select id="selectGeminiModel"
+            class="w-full px-2.5 py-1.5 text-xs sm:text-sm rounded-lg bg-studio-bg border border-studio-border focus:border-indigo-500 focus:outline-none text-slate-100">
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Nhanh)</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash (Chất lượng cao)</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash (Auto-route)</option>
+          </select>
+        </div>
+
+        <!-- Translation Style -->
+        <div class="lg:col-span-2">
+          <label class="block text-[11px] font-medium text-slate-400 mb-1">Văn phong dịch</label>
+          <select id="selectStyle"
+            class="w-full px-2.5 py-1.5 text-xs sm:text-sm rounded-lg bg-studio-bg border border-studio-border focus:border-indigo-500 focus:outline-none text-slate-100">
+            <option value="Cổ trang / Tiên hiệp">Cổ trang / Tiên hiệp</option>
+            <option value="Hiện đại / Ngôn tình">Hiện đại / Ngôn tình</option>
+            <option value="Đời thường / Hài hước">Đời thường / Hài hước</option>
+            <option value="Sát nghĩa">Sát nghĩa</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-[1440px] w-full mx-auto px-4 py-4 flex-1 flex flex-col gap-4">
+
+    <!-- SOURCE INPUT PANEL (2 TABS) -->
+    <section class="bg-studio-panel border border-studio-border rounded-2xl p-4 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="inline-flex rounded-xl bg-studio-bg p-1 border border-studio-border">
+          <button id="tabBtnDouyin" type="button"
+            class="px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-indigo-600 text-white transition">
+            1. Link Douyin (Không cần đăng nhập)
+          </button>
+          <button id="tabBtnLocal" type="button"
+            class="px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg text-slate-400 hover:text-white transition">
+            2. Upload File Local / Demo nhanh
+          </button>
+        </div>
+
+        <button id="btnLoadDemoTop" type="button"
+          class="text-xs px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition font-medium">
+          ⚡ Nạp dữ liệu mẫu Demo
+        </button>
+      </div>
+
+      <!-- TAB 1: DOUYIN -->
+      <div id="tabPanelDouyin" class="flex flex-col sm:flex-row gap-2.5">
+        <div class="relative flex-1">
+          <input id="inputDouyinUrl" type="text"
+            placeholder="Dán link chia sẻ Douyin vào đây (VD: https://v.douyin.com/iRNBho6W/ hoặc https://www.douyin.com/video/...)"
+            class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-studio-bg border border-studio-border focus:border-indigo-500 focus:outline-none text-white placeholder-slate-500" />
+        </div>
+        <button id="btnProcessDouyin" type="button"
+          class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-sm font-semibold shadow-lg shadow-indigo-500/20 transition whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed">
+          Lấy video & Tách sub
+        </button>
+      </div>
+
+      <!-- TAB 2: LOCAL UPLOAD / DEMO -->
+      <div id="tabPanelLocal" class="hidden flex-col md:flex-row items-stretch md:items-center gap-3">
+        <label for="inputLocalFile"
+          class="flex-1 flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-studio-bg border border-dashed border-slate-600 hover:border-indigo-400 cursor-pointer transition">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="text-xl">🎬</span>
+            <div class="min-w-0">
+              <p id="localFileName" class="text-sm font-medium text-slate-200 truncate">
+                Chọn file video/audio từ máy (.mp4, .mkv, .mp3, .wav)
+              </p>
+              <p class="text-[11px] text-slate-400">Phát ngay lập tức trên trình duyệt hoặc gửi Backend để nhận diện thoại</p>
+            </div>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-lg bg-studio-card border border-studio-border text-slate-300 shrink-0">
+            Chọn file
+          </span>
+          <input id="inputLocalFile" type="file" accept=".mp4,.mkv,.mp3,.wav,.webm,.mov,video/*,audio/*" class="hidden" />
+        </label>
+
+        <div class="flex items-center gap-2">
+          <button id="btnProcessLocal" type="button" disabled
+            class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap">
+            Tách sub từ file này
+          </button>
+          <button id="btnLoadDemoTab" type="button"
+            class="px-4 py-2.5 rounded-xl bg-studio-card hover:bg-slate-800 border border-studio-border text-slate-200 text-sm font-medium transition whitespace-nowrap">
+            Dùng Demo
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP-BY-STEP PROGRESS & ERROR BAR -->
+      <div class="mt-3 pt-3 border-t border-studio-border/70 flex flex-col gap-2">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+          <div id="step1" class="step-pill flex items-center gap-2 px-3 py-1.5 rounded-lg bg-studio-bg border border-studio-border text-slate-400">
+            <span class="w-5 h-5 rounded-full bg-slate-800 flex items-center justify-center text-[11px] font-bold">1</span>
+            <span class="truncate">Lấy video</span>
+          </div>
+          <div id="step2" class="step-pill flex items-center gap-2 px-3 py-1.5 rounded-lg bg-studio-bg border border-studio-border text-slate-400">
+            <span class="w-5 h-5 rounded-full bg-slate-800 flex items-center justify-center text-[11px] font-bold">2</span>
+            <span class="truncate">Tách audio (FFmpeg)</span>
+          </div>
+          <div id="step3" class="step-pill flex items-center gap-2 px-3 py-1.5 rounded-lg bg-studio-bg border border-studio-border text-slate-400">
+            <span class="w-5 h-5 rounded-full bg-slate-800 flex items-center justify-center text-[11px] font-bold">3</span>
+            <span class="truncate">Nhận diện thoại CN</span>
+          </div>
+          <div id="step4" class="step-pill flex items-center gap-2 px-3 py-1.5 rounded-lg bg-studio-bg border border-studio-border text-slate-400">
+            <span class="w-5 h-5 rounded-full bg-slate-800 flex items-center justify-center text-[11px] font-bold">4</span>
+            <span class="truncate">Dịch AI (Gemini)</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <p id="statusMessage" class="text-xs text-slate-300">Sẵn sàng. Dán link Douyin, chọn file hoặc nhấn "Nạp dữ liệu mẫu Demo".</p>
+          <span id="statusPercent" class="text-xs font-mono text-indigo-400 hidden">0%</span>
+        </div>
+
+        <div id="progressTrack" class="w-full h-1.5 bg-studio-bg rounded-full overflow-hidden hidden">
+          <div id="progressFill" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <div id="errorBox" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs flex items-start justify-between gap-3">
+          <span id="errorText" class="leading-relaxed"></span>
+          <button id="btnCloseError" type="button" class="text-rose-300 hover:text-white font-bold">✕</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN WORKSPACE: PLAYER + SUBTITLE EDITOR -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
+
+      <!-- LEFT: VIDEO PLAYER & REALTIME BILINGUAL PREVIEW -->
+      <div class="lg:col-span-5 bg-studio-panel border border-studio-border rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+            <span>🎥 Xem trước & Phụ đề</span>
+            <span id="videoSourceTag" class="text-[11px] px-2 py-0.5 rounded bg-studio-card text-slate-400 border border-studio-border">Chưa có video</span>
+          </h2>
+          <select id="selectOverlayMode"
+            class="text-xs px-2.5 py-1 rounded-lg bg-studio-bg border border-studio-border text-slate-200 focus:outline-none">
+            <option value="bilingual">Hiển thị: Song ngữ</option>
+            <option value="vi">Hiển thị: Chỉ Việt</option>
+            <option value="zh">Hiển thị: Chỉ Trung</option>
+            <option value="off">Ẩn phụ đề phủ</option>
+          </select>
+        </div>
+
+        <!-- Stage Container -->
+        <div class="relative w-full bg-black rounded-xl overflow-hidden border border-studio-border flex items-center justify-center min-h-[340px] max-h-[520px] aspect-[9/16] mx-auto">
+          <!-- Real Video Element -->
+          <video id="videoPlayer" controls playsinline crossorigin="anonymous"
+            class="w-full h-full object-contain hidden"></video>
+
+          <!-- Demo Canvas Stage + Hidden Audio -->
+          <canvas id="demoCanvas" width="360" height="640" class="w-full h-full object-contain hidden"></canvas>
+          <audio id="demoAudio" class="hidden"></audio>
+
+          <!-- Empty Placeholder -->
+          <div id="playerPlaceholder" class="text-center p-6 text-slate-500">
+            <div class="text-4xl mb-2">🎞️</div>
+            <p class="text-sm text-slate-400 font-medium">Chưa có nguồn phát</p>
+            <p class="text-xs mt-1">Dán link Douyin, tải file từ máy hoặc bấm "Nạp dữ liệu mẫu Demo"</p>
+          </div>
+
+          <!-- Realtime Subtitle Overlay -->
+          <div id="subtitleOverlay" class="pointer-events-none absolute inset-x-3 bottom-12 flex flex-col items-center text-center gap-1 hidden">
+            <div id="overlayZh"
+              class="px-2.5 py-1 rounded-md bg-black/75 backdrop-blur-sm text-amber-300 text-xs sm:text-sm font-medium leading-snug shadow">
+            </div>
+            <div id="overlayVi"
+              class="px-3 py-1 rounded-md bg-black/85 backdrop-blur-sm text-white text-sm sm:text-base font-semibold leading-snug shadow-lg border border-white/10">
+            </div>
+          </div>
+        </div>
+
+        <!-- Demo Custom Controls (Visible only in Demo Canvas Mode) -->
+        <div id="demoControls" class="hidden bg-studio-bg border border-studio-border rounded-xl p-2.5 flex items-center gap-3">
+          <button id="btnDemoPlayPause" type="button"
+            class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">
+            ▶ Phát
+          </button>
+          <input id="demoSeekBar" type="range" min="0" max="24" step="0.1" value="0"
+            class="flex-1 accent-indigo-500 cursor-pointer" />
+          <span id="demoTimeDisplay" class="text-xs font-mono text-slate-300 shrink-0">00:00 / 00:24</span>
+        </div>
+
+        <p class="text-[11px] text-slate-400">
+          Mẹo: Nhấn vào bất kỳ dòng phụ đề nào bên phải để tua video đến đúng giây đó.
+        </p>
+      </div>
+
+      <!-- RIGHT: SUBTITLE EDITOR & GEMINI TRANSLATION -->
+      <div class="lg:col-span-7 bg-studio-panel border border-studio-border rounded-2xl p-4 flex flex-col gap-3 min-h-[480px]">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-semibold text-white">📝 Bảng chỉnh sửa phụ đề</h2>
+            <span id="subCountBadge" class="text-xs px-2 py-0.5 rounded-full bg-studio-card border border-studio-border text-slate-300">
+              0 dòng
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnAddRow" type="button"
+              class="px-3 py-1.5 rounded-lg bg-studio-card hover:bg-slate-800 border border-studio-border text-xs font-medium text-slate-200 transition">
+              + Thêm dòng
+            </button>
+            <button id="btnTranslateGemini" type="button"
+              class="px-4 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 text-slate-950 text-xs sm:text-sm font-bold shadow-lg shadow-amber-500/15 transition disabled:opacity-40 disabled:cursor-not-allowed">
+              ✨ Dịch bằng Gemini AI
+            </button>
+          </div>
+        </div>
+
+        <!-- Subtitle Table -->
+        <div class="flex-1 overflow-auto rounded-xl border border-studio-border bg-studio-bg max-h-[460px]">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-studio-card text-slate-300 sticky top-0 z-10 border-b border-studio-border">
+              <tr>
+                <th class="py-2.5 px-2.5 w-10 text-center">#</th>
+                <th class="py-2.5 px-2 w-28">Bắt đầu</th>
+                <th class="py-2.5 px-2 w-28">Kết thúc</th>
+                <th class="py-2.5 px-2 min-w-[170px]">Thoại gốc (Tiếng Trung)</th>
+                <th class="py-2.5 px-2 min-w-[190px]">Bản dịch (Tiếng Việt)</th>
+                <th class="py-2.5 px-2 w-16 text-center">Tác vụ</th>
+              </tr>
+            </thead>
+            <tbody id="subtitleTableBody" class="divide-y divide-studio-border/60">
+              <tr>
+                <td colspan="6" class="py-12 text-center text-slate-500">
+                  Chưa có dữ liệu phụ đề. Hãy lấy video Douyin, upload file hoặc nạp dữ liệu Demo.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- EXPORT & DIRECT USB SAVE BAR -->
+        <div class="bg-studio-card/80 border border-studio-border rounded-xl p-3 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="text-xs text-slate-300 font-medium">Tên file xuất:</label>
+              <input id="inputExportName" type="text" value="subviet_video"
+                class="px-2.5 py-1 text-xs rounded-lg bg-studio-bg border border-studio-border text-white w-44 focus:border-indigo-500 focus:outline-none" />
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label class="text-xs text-slate-300 font-medium">Nội dung file sub:</label>
+              <select id="selectExportLang"
+                class="px-2.5 py-1 text-xs rounded-lg bg-studio-bg border border-studio-border text-slate-100 focus:outline-none">
+                <option value="vi">Chỉ tiếng Việt</option>
+                <option value="bilingual">Song ngữ (Trung - Việt)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-studio-border/70">
+            <!-- Standalone Sub Exports -->
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs text-slate-400">Xuất sub rời:</span>
+              <button id="btnExportSRT" type="button"
+                class="px-3 py-1.5 rounded-lg bg-studio-bg hover:bg-slate-800 border border-studio-border text-xs font-semibold text-indigo-300 transition">
+                ⬇ .SRT
+              </button>
+              <button id="btnExportVTT" type="button"
+                class="px-3 py-1.5 rounded-lg bg-studio-bg hover:bg-slate-800 border border-studio-border text-xs font-semibold text-sky-300 transition">
+                ⬇ .VTT
+              </button>
+              <button id="btnExportTXT" type="button"
+                class="px-3 py-1.5 rounded-lg bg-studio-bg hover:bg-slate-800 border border-studio-border text-xs font-semibold text-emerald-300 transition">
+                ⬇ .TXT
+              </button>
+            </div>
+
+            <!-- USB Direct Write -->
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btnPickUsb" type="button"
+                class="px-3 py-1.5 rounded-lg bg-studio-bg hover:bg-slate-800 border border-amber-500/40 text-xs font-medium text-amber-300 transition">
+                📁 Chọn thư mục USB
+              </button>
+              <button id="btnSaveUsb" type="button"
+                class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg shadow-emerald-600/20 transition">
+                💾 Lưu Video + .SRT vào USB
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+            <span id="usbFolderLabel">Thư mục đích: Chưa chọn (sẽ hỏi khi lưu hoặc tải về máy nếu trình duyệt không hỗ trợ)</span>
+            <span id="usbSupportHint"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // STATE & LOCALSTORAGE KEYS
+    // =========================================================================
+    const STORAGE_KEYS = {
+      backendUrl: 'subviet_backend_url',
+      geminiKey: 'subviet_gemini_key',
+      geminiModel: 'subviet_gemini_model',
+      style: 'subviet_style'
+    };
+
+    const state = {
+      subtitles: [],        // [{ index, start, end, zh, vi }]
+      mode: 'none',         // 'video' | 'demo' | 'none'
+      videoUrl: null,       // ObjectURL or remote Backend URL
+      videoBlob: null,      // Blob ready for USB saving
+      videoExt: 'mp4',
+      localFile: null,
+      usbDirHandle: null,
+      activeRowIndex: -1,
+      isProcessing: false,
+      demoAnimId: null
+    };
+
+    // =========================================================================
+    // DOM REFERENCES
+    // =========================================================================
+    const el = {
+      inputBackendUrl: document.getElementById('inputBackendUrl'),
+      inputGeminiKey: document.getElementById('inputGeminiKey'),
+      btnToggleKey: document.getElementById('btnToggleKey'),
+      selectGeminiModel: document.getElementById('selectGeminiModel'),
+      selectStyle: document.getElementById('selectStyle'),
+      btnPingBackend: document.getElementById('btnPingBackend'),
+      backendDot: document.getElementById('backendDot'),
+      backendStatusText: document.getElementById('backendStatusText'),
+
+      tabBtnDouyin: document.getElementById('tabBtnDouyin'),
+      tabBtnLocal: document.getElementById('tabBtnLocal'),
+      tabPanelDouyin: document.getElementById('tabPanelDouyin'),
+      tabPanelLocal: document.getElementById('tabPanelLocal'),
+
+      inputDouyinUrl: document.getElementById('inputDouyinUrl'),
+      btnProcessDouyin: document.getElementById('btnProcessDouyin'),
+      inputLocalFile: document.getElementById('inputLocalFile'),
+      localFileName: document.getElementById('localFileName'),
+      btnProcessLocal: document.getElementById('btnProcessLocal'),
+      btnLoadDemoTop: document.getElementById('btnLoadDemoTop'),
+      btnLoadDemoTab: document.getElementById('btnLoadDemoTab'),
+
+      statusMessage: document.getElementById('statusMessage'),
+      statusPercent: document.getElementById('statusPercent'),
+      progressTrack: document.getElementById('progressTrack'),
+      progressFill: document.getElementById('progressFill'),
+      errorBox: document.getElementById('errorBox'),
+      errorText: document.getElementById('errorText'),
+      btnCloseError: document.getElementById('btnCloseError'),
+
+      videoPlayer: document.getElementById('videoPlayer'),
+      demoCanvas: document.getElementById('demoCanvas'),
+      demoAudio: document.getElementById('demoAudio'),
+      demoControls: document.getElementById('demoControls'),
+      btnDemoPlayPause: document.getElementById('btnDemoPlayPause'),
+      demoSeekBar: document.getElementById('demoSeekBar'),
+      demoTimeDisplay: document.getElementById('demoTimeDisplay'),
+      playerPlaceholder: document.getElementById('playerPlaceholder'),
+      videoSourceTag: document.getElementById('videoSourceTag'),
+      selectOverlayMode: document.getElementById('selectOverlayMode'),
+      subtitleOverlay: document.getElementById('subtitleOverlay'),
+      overlayZh: document.getElementById('overlayZh'),
+      overlayVi: document.getElementById('overlayVi'),
+
+      subtitleTableBody: document.getElementById('subtitleTableBody'),
+      subCountBadge: document.getElementById('subCountBadge'),
+      btnAddRow: document.getElementById('btnAddRow'),
+      btnTranslateGemini: document.getElementById('btnTranslateGemini'),
+
+      inputExportName: document.getElementById('inputExportName'),
+      selectExportLang: document.getElementById('selectExportLang'),
+      btnExportSRT: document.getElementById('btnExportSRT'),
+      btnExportVTT: document.getElementById('btnExportVTT'),
+      btnExportTXT: document.getElementById('btnExportTXT'),
+      btnPickUsb: document.getElementById('btnPickUsb'),
+      btnSaveUsb: document.getElementById('btnSaveUsb'),
+      usbFolderLabel: document.getElementById('usbFolderLabel'),
+      usbSupportHint: document.getElementById('usbSupportHint')
+    };
+
+    // =========================================================================
+    // INITIALIZATION & CONFIG PERSISTENCE
+    // =========================================================================
+    function initConfig() {
+      el.inputBackendUrl.value = localStorage.getItem(STORAGE_KEYS.backendUrl) || 'http://localhost:8000';
+      el.inputGeminiKey.value = localStorage.getItem(STORAGE_KEYS.geminiKey) || '';
+      el.selectGeminiModel.value = localStorage.getItem(STORAGE_KEYS.geminiModel) || 'gemini-3.5-flash-lite';
+      el.selectStyle.value = localStorage.getItem(STORAGE_KEYS.style) || 'Hiện đại / Ngôn tình';
+
+      el.inputBackendUrl.addEventListener('input', () => {
+        localStorage.setItem(STORAGE_KEYS.backendUrl, el.inputBackendUrl.value.trim());
+      });
+      el.inputGeminiKey.addEventListener('input', () => {
+        localStorage.setItem(STORAGE_KEYS.geminiKey, el.inputGeminiKey.value.trim());
+      });
+      el.selectGeminiModel.addEventListener('change', () => {
+        localStorage.setItem(STORAGE_KEYS.geminiModel, el.selectGeminiModel.value);
+      });
+      el.selectStyle.addEventListener('change', () => {
+        localStorage.setItem(STORAGE_KEYS.style, el.selectStyle.value);
+      });
+
+      el.btnToggleKey.addEventListener('click', () => {
+        const isPwd = el.inputGeminiKey.type === 'password';
+        el.inputGeminiKey.type = isPwd ? 'text' : 'password';
+        el.btnToggleKey.textContent = isPwd ? 'Ẩn' : 'Hiện';
+      });
+
+      // Check File System Access API support
+      if ('showDirectoryPicker' in window && window.isSecureContext) {
+        el.usbSupportHint.textContent = '✅ Trình duyệt hỗ trợ ghi trực tiếp vào USB';
+        el.usbSupportHint.className = 'text-[11px] text-emerald-400';
+      } else {
+        el.usbSupportHint.textContent = '⚠️ Trình duyệt/giao thức chưa hỗ trợ ghi USB trực tiếp — sẽ tự động tải về máy';
+        el.usbSupportHint.className = 'text-[11px] text-amber-400';
+      }
+
+      pingBackend(true);
+    }
+
+    function getBackendBaseUrl() {
+      return (el.inputBackendUrl.value || 'http://localhost:8000').trim().replace(/\/+$/, '');
+    }
+
+    // =========================================================================
+    // UI HELPERS: STATUS, STEPS, ERRORS, TABS
+    // =========================================================================
+    function showError(msg) {
+      el.errorText.textContent = msg;
+      el.errorBox.classList.remove('hidden');
+    }
+
+    function clearError() {
+      el.errorBox.classList.add('hidden');
+      el.errorText.textContent = '';
+    }
+
+    el.btnCloseError.addEventListener('click', clearError);
+
+    function setStatus(message, percent = null) {
+      el.statusMessage.textContent = message;
+      if (percent === null) {
+        el.progressTrack.classList.add('hidden');
+        el.statusPercent.classList.add('hidden');
+      } else {
+        el.progressTrack.classList.remove('hidden');
+        el.statusPercent.classList.remove('hidden');
+        const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+        el.progressFill.style.width = `${clamped}%`;
+        el.statusPercent.textContent = `${clamped}%`;
+      }
+    }
+
+    function setStepState(activeStep, completedUpTo = 0) {
+      for (let i = 1; i <= 4; i++) {
+        const pill = document.getElementById(`step${i}`);
+        const badge = pill.querySelector('span:first-child');
+        pill.className = 'step-pill flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs transition';
+
+        if (i <= completedUpTo) {
+          pill.classList.add('bg-emerald-500/15', 'border-emerald-500/40', 'text-emerald-300');
+          badge.className = 'w-5 h-5 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center text-[11px] font-bold';
+          badge.textContent = '✓';
+        } else if (i === activeStep) {
+          pill.classList.add('bg-indigo-500/20', 'border-indigo-400', 'text-indigo-200', 'animate-pulse');
+          badge.className = 'w-5 h-5 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[11px] font-bold';
+          badge.textContent = String(i);
+        } else {
+          pill.classList.add('bg-studio-bg', 'border-studio-border', 'text-slate-400');
+          badge.className = 'w-5 h-5 rounded-full bg-slate-800 flex items-center justify-center text-[11px] font-bold';
+          badge.textContent = String(i);
+        }
+      }
+    }
+
+    function switchTab(tab) {
+      if (tab === 'douyin') {
+        el.tabBtnDouyin.className = 'px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-indigo-600 text-white transition';
+        el.tabBtnLocal.className = 'px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg text-slate-400 hover:text-white transition';
+        el.tabPanelDouyin.classList.remove('hidden');
+        el.tabPanelDouyin.classList.add('flex');
+        el.tabPanelLocal.classList.add('hidden');
+        el.tabPanelLocal.classList.remove('flex');
+      } else {
+        el.tabBtnLocal.className = 'px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-indigo-600 text-white transition';
+        el.tabBtnDouyin.className = 'px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg text-slate-400 hover:text-white transition';
+        el.tabPanelLocal.classList.remove('hidden');
+        el.tabPanelLocal.classList.add('flex');
+        el.tabPanelDouyin.classList.add('hidden');
+        el.tabPanelDouyin.classList.remove('flex');
+      }
+    }
+
+    el.tabBtnDouyin.addEventListener('click', () => switchTab('douyin'));
+    el.tabBtnLocal.addEventListener('click', () => switchTab('local'));
+
+    // =========================================================================
+    // BACKEND HEALTH CHECK
+    // =========================================================================
+    async function pingBackend(silent = false) {
+      const base = getBackendBaseUrl();
+      el.backendDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+      el.backendStatusText.textContent = 'Đang kiểm tra...';
+
+      try {
+        const res = await fetch(`${base}/api/health`, { method: 'GET' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        const missing = [];
+        if (!data.ffmpeg) missing.push('FFmpeg');
+        if (!data.groq_configured && !data.faster_whisper_available) missing.push('GROQ_API_KEY');
+
+        if (missing.length > 0) {
+          el.backendDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          el.backendStatusText.textContent = `Online (Thiếu: ${missing.join(', ')})`;
+          if (!silent) {
+            showError(`Backend đã kết nối nhưng đang thiếu: ${missing.join(', ')}. Vui lòng cài đặt trên server để tách sub tự động.`);
+          }
+        } else {
+          el.backendDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          el.backendStatusText.textContent = 'Backend: Sẵn sàng';
+          if (!silent) clearError();
+        }
+      } catch (err) {
+        el.backendDot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        el.backendStatusText.textContent = 'Backend: Offline / Lỗi CORS';
+        if (!silent) {
+          showError(`Không kết nối được Backend (${base}). Hãy kiểm tra server FastAPI đang chạy chưa, hoặc kiểm tra lỗi CORS/URL.`);
+        }
+      }
+    }
+
+    el.btnPingBackend.addEventListener('click', () => pingBackend(false));
+
+    // =========================================================================
+    // TIME & FILENAME UTILITIES
+    // =========================================================================
+    function pad2(n) { return String(Math.floor(n)).padStart(2, '0'); }
+    function pad3(n) { return String(Math.floor(n)).padStart(3, '0'); }
+
+    function secToSrtTime(sec) {
+      const s = Math.max(0, Number(sec) || 0);
+      const hrs = Math.floor(s / 3600);
+      const mins = Math.floor((s % 3600) / 60);
+      const secs = Math.floor(s % 60);
+      const ms = Math.round((s - Math.floor(s)) * 1000) % 1000;
+      return `${pad2(hrs)}:${pad2(mins)}:${pad2(secs)},${pad3(ms)}`;
+    }
+
+    function srtTimeToSec(str) {
+      if (typeof str === 'number') return str;
+      const clean = String(str || '').trim().replace(',', '.');
+      const parts = clean.split(':');
+      if (parts.length === 3) {
+        return (parseFloat(parts[0]) || 0) * 3600 + (parseFloat(parts[1]) || 0) * 60 + (parseFloat(parts[2]) || 0);
+      }
+      if (parts.length === 2) {
+        return (parseFloat(parts[0]) || 0) * 60 + (parseFloat(parts[1]) || 0);
+      }
+      return parseFloat(clean) || 0;
+    }
+
+    function formatShortClock(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      return `${pad2(s / 60)}:${pad2(s % 60)}`;
+    }
+
+    function sanitizeFilename(name) {
+      return (name || 'subviet_video')
+        .replace(/[\\/:*?"<>|]+/g, '_')
+        .replace(/\s+/g, '_')
+        .slice(0, 60) || 'subviet_video';
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // SUBTITLE TABLE RENDERING & EDITING
+    // =========================================================================
+    function renderSubtitleTable() {
+      el.subCountBadge.textContent = `${state.subtitles.length} dòng`;
+      if (state.subtitles.length === 0) {
+        el.subtitleTableBody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-12 text-center text-slate-500">
+              Chưa có dữ liệu phụ đề. Hãy lấy video Douyin, upload file hoặc nạp dữ liệu Demo.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      const rowsHtml = state.subtitles.map((item, idx) => `
+        <tr data-idx="${idx}" class="sub-row hover:bg-slate-800/40 transition cursor-pointer ${state.activeRowIndex === idx ? 'sub-row-active' : ''}">
+          <td class="py-2 px-2.5 text-center font-mono text-slate-400 select-none">${idx + 1}</td>
+          <td class="py-1.5 px-1.5">
+            <input type="text" data-field="start" data-idx="${idx}" value="${escapeHtml(item.start)}"
+              class="sub-input w-full px-2 py-1 rounded bg-studio-panel border border-studio-border focus:border-indigo-500 focus:outline-none font-mono text-[11px] text-slate-200" />
+          </td>
+          <td class="py-1.5 px-1.5">
+            <input type="text" data-field="end" data-idx="${idx}" value="${escapeHtml(item.end)}"
+              class="sub-input w-full px-2 py-1 rounded bg-studio-panel border border-studio-border focus:border-indigo-500 focus:outline-none font-mono text-[11px] text-slate-200" />
+          </td>
+          <td class="py-1.5 px-1.5">
+            <textarea rows="2" data-field="zh" data-idx="${idx}"
+              class="sub-input w-full px-2 py-1 rounded bg-studio-panel border border-studio-border focus:border-indigo-500 focus:outline-none text-xs text-amber-200 resize-y">${escapeHtml(item.zh)}</textarea>
+          </td>
+          <td class="py-1.5 px-1.5">
+            <textarea rows="2" data-field="vi" data-idx="${idx}" placeholder="Chưa dịch..."
+              class="sub-input w-full px-2 py-1 rounded bg-studio-panel border border-studio-border focus:border-indigo-500 focus:outline-none text-xs text-white resize-y">${escapeHtml(item.vi)}</textarea>
+          </td>
+          <td class="py-1.5 px-1.5 text-center">
+            <div class="flex items-center justify-center gap-1">
+              <button type="button" data-action="seek" data-idx="${idx}" title="Phát từ dòng này"
+                class="p-1.5 rounded bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-300">▶</button>
+              <button type="button" data-action="delete" data-idx="${idx}" title="Xoá dòng"
+                class="p-1.5 rounded bg-rose-500/15 hover:bg-rose-500/30 text-rose-300">🗑</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+
+      el.subtitleTableBody.innerHTML = rowsHtml;
+    }
+
+    // Event delegation for table inputs & actions
+    el.subtitleTableBody.addEventListener('input', (e) => {
+      const target = e.target;
+      if (!target.classList.contains('sub-input')) return;
+      const idx = Number(target.dataset.idx);
+      const field = target.dataset.field;
+      if (state.subtitles[idx] && field) {
+        state.subtitles[idx][field] = target.value;
+        syncSubtitleOverlay(getCurrentMediaTime());
+      }
+    });
+
+    el.subtitleTableBody.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (btn) {
+        const idx = Number(btn.dataset.idx);
+        const action = btn.dataset.action;
+        if (action === 'seek') {
+          seekToSeconds(srtTimeToSec(state.subtitles[idx].start), true);
+        } else if (action === 'delete') {
+          state.subtitles.splice(idx, 1);
+          state.subtitles.forEach((s, i) => (s.index = i + 1));
+          renderSubtitleTable();
+          syncSubtitleOverlay(getCurrentMediaTime());
+        }
+        return;
+      }
+
+      // Click row background (not input) to seek
+      if (!e.target.closest('input, textarea')) {
+        const row = e.target.closest('tr[data-idx]');
+        if (row) {
+          const idx = Number(row.dataset.idx);
+          seekToSeconds(srtTimeToSec(state.subtitles[idx].start), true);
+        }
+      }
+    });
+
+    el.btnAddRow.addEventListener('click', () => {
+      const last = state.subtitles[state.subtitles.length - 1];
+      const startSec = last ? srtTimeToSec(last.end) + 0.1 : getCurrentMediaTime();
+      const endSec = startSec + 2.5;
+      state.subtitles.push({
+        index: state.subtitles.length + 1,
+        start: secToSrtTime(startSec),
+        end: secToSrtTime(endSec),
+        zh: '',
+        vi: ''
+      });
+      renderSubtitleTable();
+      el.subtitleTableBody.parentElement.scrollTop = el.subtitleTableBody.parentElement.scrollHeight;
+    });
+
+    // =========================================================================
+    // MEDIA PLAYER CONTROLLER (REAL VIDEO & DEMO STAGE)
+    // =========================================================================
+    function stopDemoLoop() {
+      if (state.demoAnimId) {
+        cancelAnimationFrame(state.demoAnimId);
+        state.demoAnimId = null;
+      }
+      el.demoAudio.pause();
+    }
+
+    function getCurrentMediaTime() {
+      if (state.mode === 'video') return el.videoPlayer.currentTime || 0;
+      if (state.mode === 'demo') return el.demoAudio.currentTime || 0;
+      return 0;
+    }
+
+    function seekToSeconds(sec, autoPlay = false) {
+      const t = Math.max(0, sec || 0);
+      if (state.mode === 'video') {
+        el.videoPlayer.currentTime = t;
+        if (autoPlay) el.videoPlayer.play().catch(() => {});
+      } else if (state.mode === 'demo') {
+        el.demoAudio.currentTime = Math.min(t, el.demoAudio.duration || 24);
+        el.demoSeekBar.value = el.demoAudio.currentTime;
+        if (autoPlay) {
+          el.demoAudio.play().catch(() => {});
+          el.btnDemoPlayPause.textContent = '⏸ Tạm dừng';
+        }
+        drawDemoFrame(el.demoAudio.currentTime);
+      }
+      syncSubtitleOverlay(t);
+    }
+
+    function syncSubtitleOverlay(currentSec) {
+      const overlayMode = el.selectOverlayMode.value;
+      const foundIdx = state.subtitles.findIndex(item => {
+        const start = srtTimeToSec(item.start);
+        const end = srtTimeToSec(item.end);
+        return currentSec >= start && currentSec <= end;
+      });
+
+      // Highlight active row without re-rendering full DOM
+      if (foundIdx !== state.activeRowIndex) {
+        const prevRow = el.subtitleTableBody.querySelector(`tr[data-idx="${state.activeRowIndex}"]`);
+        if (prevRow) prevRow.classList.remove('sub-row-active');
+        const nextRow = el.subtitleTableBody.querySelector(`tr[data-idx="${foundIdx}"]`);
+        if (nextRow) {
+          nextRow.classList.add('sub-row-active');
+          nextRow.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+        state.activeRowIndex = foundIdx;
+      }
+
+      if (foundIdx === -1 || overlayMode === 'off' || state.mode === 'none') {
+        el.subtitleOverlay.classList.add('hidden');
+        return;
+      }
+
+      const currentSub = state.subtitles[foundIdx];
+      const showZh = (overlayMode === 'bilingual' || overlayMode === 'zh') && currentSub.zh.trim();
+      const showVi = (overlayMode === 'bilingual' || overlayMode === 'vi') && currentSub.vi.trim();
+
+      if (!showZh && !showVi) {
+        el.subtitleOverlay.classList.add('hidden');
+        return;
+      }
+
+      el.subtitleOverlay.classList.remove('hidden');
+      el.overlayZh.textContent = currentSub.zh;
+      el.overlayZh.classList.toggle('hidden', !showZh);
+
+      el.overlayVi.textContent = currentSub.vi;
+      el.overlayVi.classList.toggle('hidden', !showVi);
+    }
+
+    el.selectOverlayMode.addEventListener('change', () => {
+      syncSubtitleOverlay(getCurrentMediaTime());
+    });
+
+    el.videoPlayer.addEventListener('timeupdate', () => {
+      if (state.mode === 'video') {
+        syncSubtitleOverlay(el.videoPlayer.currentTime);
+      }
+    });
+
+    function loadRealVideo(url, label = 'Video', blob = null, ext = 'mp4') {
+      stopDemoLoop();
+      state.mode = 'video';
+      state.videoUrl = url;
+      state.videoBlob = blob;
+      state.videoExt = ext;
+
+      el.playerPlaceholder.classList.add('hidden');
+      el.demoCanvas.classList.add('hidden');
+      el.demoControls.classList.add('hidden');
+      el.videoPlayer.classList.remove('hidden');
+
+      el.videoPlayer.src = url;
+      el.videoPlayer.load();
+      el.videoSourceTag.textContent = label;
+      syncSubtitleOverlay(0);
+    }
+
+    // =========================================================================
+    // DEMO MODE (INSTANT PLAYABLE CANVAS + SYNTHETIC WAV AUDIO BLOB)
+    // =========================================================================
+    function createSilentChimeWavBlob(durationSec = 24) {
+      const sampleRate = 8000;
+      const numSamples = sampleRate * durationSec;
+      const buffer = new ArrayBuffer(44 + numSamples * 2);
+      const view = new DataView(buffer);
+
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + numSamples * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, numSamples * 2, true);
+
+      // Gentle low-volume ambient chime every 4 seconds so user hears real playback
+      for (let i = 0; i < numSamples; i++) {
+        const t = i / sampleRate;
+        const localT = t % 4;
+        let sample = 0;
+        if (localT < 0.35) {
+          const env = Math.exp(-localT * 10);
+          sample = Math.sin(2 * Math.PI * 523.25 * t) * 0.08 * env;
+        }
+        view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, sample)) * 32767, true);
+      }
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    function drawDemoFrame(t) {
+      const ctx = el.demoCanvas.getContext('2d');
+      const w = el.demoCanvas.width;
+      const h = el.demoCanvas.height;
+
+      // Cinematic dark gradient background
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#0f172a');
+      grad.addColorStop(0.5, '#1e1b4b');
+      grad.addColorStop(1, '#090d16');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Animated bokeh orbs
+      for (let i = 0; i < 5; i++) {
+        const cx = w * (0.2 + 0.15 * i) + Math.sin(t * 0.8 + i) * 28;
+        const cy = h * (0.25 + 0.1 * i) + Math.cos(t * 0.6 + i * 2) * 35;
+        const r = 45 + i * 12;
+        const orb = ctx.createRadialGradient(cx, cy, 4, cx, cy, r);
+        orb.addColorStop(0, 'rgba(129, 140, 248, 0.25)');
+        orb.addColorStop(1, 'rgba(129, 140, 248, 0)');
+        ctx.fillStyle = orb;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Douyin mockup badge
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.fillRect(20, 24, 155, 28);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText('DEMO PHIM NGẮN 9:16', 32, 42);
+
+      // Center visual frame
+      ctx.strokeStyle = 'rgba(165, 180, 252, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(36, 170, w - 72, 220);
+
+      ctx.fillStyle = '#c7d2fe';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Cảnh Phim Mẫu (Demo)', w / 2, 260);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '14px monospace';
+      ctx.fillText(`Timecode: ${secToSrtTime(t)}`, w / 2, 295);
+      ctx.textAlign = 'left';
+    }
+
+    function runDemoLoop() {
+      if (state.mode !== 'demo') return;
+      const t = el.demoAudio.currentTime || 0;
+      el.demoSeekBar.value = t;
+      el.demoTimeDisplay.textContent = `${formatShortClock(t)} / ${formatShortClock(el.demoAudio.duration || 24)}`;
+      drawDemoFrame(t);
+      syncSubtitleOverlay(t);
+
+      if (!el.demoAudio.paused && !el.demoAudio.ended) {
+        state.demoAnimId = requestAnimationFrame(runDemoLoop);
+      } else if (el.demoAudio.ended) {
+        el.btnDemoPlayPause.textContent = '▶ Phát';
+      }
+    }
+
+    function loadDemoData() {
+      clearError();
+      stopDemoLoop();
+
+      state.subtitles = [
+        { index: 1, start: '00:00:00,500', end: '00:00:03,800', zh: '你以为我真的不知道，这三年来你一直在骗我吗？', vi: 'Anh tưởng em thật sự không biết, suốt ba năm qua anh luôn lừa dối em sao?' },
+        { index: 2, start: '00:00:04,200', end: '00:00:07,600', zh: '听我解释，当年的事情其实另有隐情！', vi: 'Nghe anh giải thích đã, chuyện năm đó thật ra còn có uẩn khúc!' },
+        { index: 3, start: '00:00:08,100', end: '00:00:11,900', zh: '够了，我不想再听任何借口，从今以后我们两清了。', vi: 'Đủ rồi, em không muốn nghe bất kỳ lời bào chữa nào nữa, từ nay chúng ta không nợ nần gì nhau.' },
+        { index: 4, start: '00:00:12,400', end: '00:00:16,200', zh: '就算全天下都背叛你，我也绝对不会放开你的手。', vi: 'Cho dù cả thiên hạ này phản bội em, anh cũng tuyệt đối không buông tay em ra.' },
+        { index: 5, start: '00:00:16,800', end: '00:00:20,500', zh: '这枚玉佩，就当是我还给你的最后一样东西。', vi: 'Miếng ngọc bội này, coi như là thứ cuối cùng ta trả lại cho ngươi.' },
+        { index: 6, start: '00:00:20,900', end: '00:00:23,800', zh: '我们江湖再见，后会有期！', vi: 'Chúng ta giang hồ tái ngộ, hẹn ngày gặp lại!' }
+      ];
+
+      state.mode = 'demo';
+      const wavBlob = createSilentChimeWavBlob(24);
+      state.videoBlob = wavBlob;
+      state.videoExt = 'wav';
+      state.videoUrl = URL.createObjectURL(wavBlob);
+
+      el.videoPlayer.classList.add('hidden');
+      el.videoPlayer.removeAttribute('src');
+      el.playerPlaceholder.classList.add('hidden');
+      el.demoCanvas.classList.remove('hidden');
+      el.demoControls.classList.remove('hidden');
+      el.videoSourceTag.textContent = 'Demo Mẫu 24s';
+      el.inputExportName.value = 'demo_phim_ngan_trung';
+
+      el.demoAudio.src = state.videoUrl;
+      el.demoAudio.load();
+      el.btnDemoPlayPause.textContent = '▶ Phát';
+      el.demoSeekBar.max = 24;
+      el.demoSeekBar.value = 0;
+      el.demoTimeDisplay.textContent = '00:00 / 00:24';
+
+      drawDemoFrame(0);
+      renderSubtitleTable();
+      syncSubtitleOverlay(0);
+      setStepState(0, 4);
+      setStatus('Đã nạp dữ liệu mẫu Demo! Bạn có thể bấm Phát, thử "Dịch bằng Gemini AI" theo văn phong khác, hoặc xuất file / lưu USB.', 100);
+    }
+
+    el.btnDemoPlayPause.addEventListener('click', () => {
+      if (state.mode !== 'demo') return;
+      if (el.demoAudio.paused) {
+        el.demoAudio.play().then(() => {
+          el.btnDemoPlayPause.textContent = '⏸ Tạm dừng';
+          runDemoLoop();
+        }).catch(() => {});
+      } else {
+        el.demoAudio.pause();
+        el.btnDemoPlayPause.textContent = '▶ Phát';
+        stopDemoLoop();
+      }
+    });
+
+    el.demoSeekBar.addEventListener('input', () => {
+      seekToSeconds(parseFloat(el.demoSeekBar.value), false);
+      el.demoTimeDisplay.textContent = `${formatShortClock(el.demoSeekBar.value)} / 00:24`;
+    });
+
+    el.btnLoadDemoTop.addEventListener('click', loadDemoData);
+    el.btnLoadDemoTab.addEventListener('click', loadDemoData);
+
+    // =========================================================================
+    // LOCAL FILE UPLOAD
+    // =========================================================================
+    el.inputLocalFile.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      clearError();
+
+      state.localFile = file;
+      el.localFileName.textContent = `${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+      el.btnProcessLocal.disabled = false;
+
+      const baseName = file.name.replace(/\.[^/.]+$/, '');
+      const ext = (file.name.split('.').pop() || 'mp4').toLowerCase();
+      el.inputExportName.value = sanitizeFilename(baseName);
+
+      const objUrl = URL.createObjectURL(file);
+      loadRealVideo(objUrl, `Local: ${ext.toUpperCase()}`, file, ext);
+      setStepState(1, 1);
+      setStatus(`Đã tải file local "${file.name}". Nhấn "Tách sub từ file này" để gửi Backend nhận diện thoại tiếng Trung.`);
+    });
+
+    // =========================================================================
+    // BACKEND PROCESSING (DOUYIN & LOCAL UPLOAD) WITH JOB POLLING
+    // =========================================================================
+    async function pollBackendJob(jobId) {
+      const base = getBackendBaseUrl();
+      const stepMap = {
+        resolving_link: { active: 1, done: 0, pct: 15 },
+        downloading_video: { active: 1, done: 0, pct: 35 },
+        extracting_audio: { active: 2, done: 1, pct: 55 },
+        transcribing: { active: 3, done: 2, pct: 80 },
+        done: { active: 0, done: 3, pct: 100 }
+      };
+
+      while (true) {
+        const res = await fetch(`${base}/api/jobs/${jobId}`);
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error(`Lỗi kiểm tra tiến trình (${res.status}): ${text}`);
+        }
+        const job = await res.json();
+
+        if (job.status === 'error') {
+          throw new Error(job.error || 'Backend xử lý thất bại.');
+        }
+
+        const uiStep = stepMap[job.step] || { active: 1, done: 0, pct: job.progress || 25 };
+        setStepState(uiStep.active, uiStep.done);
+        setStatus(job.message || 'Đang xử lý...', job.progress ?? uiStep.pct);
+
+        if (job.status === 'completed' && job.result) {
+          return job.result;
+        }
+
+        await new Promise(r => setTimeout(r, 900));
+      }
+    }
+
+    async function handleBackendResult(result, fromLocal = false) {
+      const base = getBackendBaseUrl();
+      if (result.title) {
+        el.inputExportName.value = sanitizeFilename(result.title);
+      }
+
+      state.subtitles = (result.subtitles || []).map((s, idx) => ({
+        index: idx + 1,
+        start: s.start || '00:00:00,000',
+        end: s.end || '00:00:02,000',
+        zh: s.zh || '',
+        vi: s.vi || ''
+      }));
+      renderSubtitleTable();
+
+      if (!fromLocal && result.video_url) {
+        const fullVideoUrl = result.video_url.startsWith('http')
+          ? result.video_url
+          : `${base}${result.video_url}`;
+
+        // Pre-fetch blob in background so USB save works smoothly without extra wait
+        loadRealVideo(fullVideoUrl, 'Douyin (Không logo)', null, 'mp4');
+        fetch(fullVideoUrl)
+          .then(r => r.ok ? r.blob() : null)
+          .then(blob => { if (blob) state.videoBlob = blob; })
+          .catch(() => {});
+      }
+
+      setStepState(0, 3);
+      setStatus(`Hoàn tất tách ${state.subtitles.length} dòng thoại tiếng Trung (${result.engine || 'Whisper'})! Bấm "Dịch bằng Gemini AI" để dịch sang tiếng Việt.`, 100);
+
+      if (result.warnings && result.warnings.length > 0) {
+        showError(`Lưu ý: ${result.warnings.join(' | ')}`);
+      }
+    }
+
+    el.btnProcessDouyin.addEventListener('click', async () => {
+      const url = el.inputDouyinUrl.value.trim();
+      if (!url) {
+        showError('Vui lòng dán link video Douyin trước khi bấm xử lý.');
+        return;
+      }
+
+      clearError();
+      state.isProcessing = true;
+      el.btnProcessDouyin.disabled = true;
+      setStepState(1, 0);
+      setStatus('Đang gửi yêu cầu lấy video Douyin tới Backend...', 10);
+
+      try {
+        const base = getBackendBaseUrl();
+        const res = await fetch(`${base}/api/jobs/douyin`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url })
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.detail || `Backend trả về lỗi HTTP ${res.status}`);
+        }
+
+        const { job_id } = await res.json();
+        const result = await pollBackendJob(job_id);
+        await handleBackendResult(result, false);
+      } catch (err) {
+        setStepState(0, 0);
+        setStatus('Xử lý Douyin thất bại.');
+        const friendly = err.message.includes('Failed to fetch')
+          ? `Không thể kết nối Backend (${getBackendBaseUrl()}). Hãy chắc chắn FastAPI đang chạy và bật CORS, hoặc kiểm tra lại URL.`
+          : err.message;
+        showError(friendly);
+      } finally {
+        state.isProcessing = false;
+        el.btnProcessDouyin.disabled = false;
+      }
+    });
+
+    el.btnProcessLocal.addEventListener('click', async () => {
+      if (!state.localFile) return;
+
+      clearError();
+      el.btnProcessLocal.disabled = true;
+      setStepState(2, 1);
+      setStatus('Đang tải file lên Backend để tách audio & nhận diện thoại...', 20);
+
+      try {
+        const base = getBackendBaseUrl();
+        const formData = new FormData();
+        formData.append('file', state.localFile);
+
+        const res = await fetch(`${base}/api/jobs/upload`, {
+          method: 'POST',
+          body: formData
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.detail || `Backend trả về lỗi HTTP ${res.status}`);
+        }
+
+        const { job_id } = await res.json();
+        const result = await pollBackendJob(job_id);
+        await handleBackendResult(result, true);
+      } catch (err) {
+        setStepState(0, 1);
+        setStatus('Tách sub file local thất bại.');
+        const friendly = err.message.includes('Failed to fetch')
+          ? `Không thể kết nối Backend (${getBackendBaseUrl()}). Hãy khởi động server Python trước.`
+          : err.message;
+        showError(friendly);
+      } finally {
+        el.btnProcessLocal.disabled = false;
+      }
+    });
+
+    // =========================================================================
+    // GEMINI API DIRECT BROWSER TRANSLATION
+    // =========================================================================
+    function getStyleGuideline(style) {
+      switch (style) {
+        case 'Cổ trang / Tiên hiệp':
+          return 'Dịch theo văn phong phim Cổ trang / Tiên hiệp / Kiếm hiệp Trung Quốc. Dùng từ Hán Việt trang trọng, giàu khí chất (ta - ngươi, huynh - muội, tại hạ, cô nương, bổn tọa, bệ hạ...), câu văn mượt mà bi tráng.';
+        case 'Hiện đại / Ngôn tình':
+          return 'Dịch theo văn phong phim Ngôn tình / Đô thị hiện đại. Xưng hô tự nhiên phù hợp ngữ cảnh (anh - em, tôi - cô/anh), giàu cảm xúc, lãng mạn, gãy gọn như sub phim chiếu mạng.';
+        case 'Đời thường / Hài hước':
+          return 'Dịch theo văn phong đời thường, trẻ trung, dí dỏm, bắt trend tự nhiên như video ngắn Douyin/TikTok Việt Nam, dễ hiểu và hài hước nhưng không sai ý gốc.';
+        case 'Sát nghĩa':
+        default:
+          return 'Dịch sát nghĩa, trung thực nhất với câu thoại tiếng Trung gốc, rõ ràng mạch lạc, hạn chế phóng tác.';
+      }
+    }
+
+    async function callGeminiTranslateChunk(chunk, apiKey, model, style) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const systemPrompt = [
+        'Bạn là chuyên gia dịch thuật phụ đề phim Trung Quốc sang tiếng Việt cho SubViet Studio.',
+        `Phong cách dịch bắt buộc: ${style}. ${getStyleGuideline(style)}`,
+        'Quy tắc nghiêm ngặt:',
+        '1. Giữ nguyên chính xác "index", "start", "end" của từng phần tử.',
+        '2. Chỉ dịch trường "zh" sang tiếng Việt tự nhiên ở trường "vi".',
+        '3. Đảm bảo tính nhất quán xưng hô xuyên suốt các câu thoại liền kề.',
+        '4. Trả về DUY NHẤT một mảng JSON hợp lệ có cấu trúc: [{"index": number, "start": string, "end": string, "vi": string}]'
+      ].join('\n');
+
+      const inputPayload = chunk.map(s => ({
+        index: s.index,
+        start: s.start,
+        end: s.end,
+        zh: s.zh
+      }));
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [
+            {
+              role: 'user',
+              parts: [{ text: `Hãy dịch danh sách phụ đề sau sang tiếng Việt:\n${JSON.stringify(inputPayload)}` }]
+            }
+          ],
+          generationConfig: {
+            responseMimeType: 'application/json'
+          }
+        })
+      });
+
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        const msg = data?.error?.message || `HTTP ${res.status}`;
+        if (res.status === 400 || res.status === 401 || res.status === 403) {
+          throw new Error(`Gemini API Key không hợp lệ hoặc bị từ chối (${msg}).`);
+        }
+        if (res.status === 404) {
+          throw new Error(`Model "${model}" không khả dụng (${msg}). Hãy thử chọn model khác ở thanh cấu hình.`);
+        }
+        if (res.status === 429) {
+          throw new Error(`Vượt giới hạn tốc độ Gemini API miễn phí (429). Vui lòng đợi 15-30 giây rồi thử lại.`);
+        }
+        throw new Error(`Lỗi Gemini API: ${msg}`);
+      }
+
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+
+      let parsed = JSON.parse(cleaned);
+      if (!Array.isArray(parsed) && Array.isArray(parsed.subtitles)) {
+        parsed = parsed.subtitles;
+      }
+      if (!Array.isArray(parsed)) {
+        throw new Error('Gemini trả về định dạng JSON không đúng mảng phụ đề.');
+      }
+      return parsed;
+    }
+
+    el.btnTranslateGemini.addEventListener('click', async () => {
+      const apiKey = el.inputGeminiKey.value.trim();
+      if (!apiKey) {
+        showError('Vui lòng nhập Gemini API Key ở thanh cấu hình phía trên để dịch phụ đề.');
+        el.inputGeminiKey.focus();
+        return;
+      }
+      if (state.subtitles.length === 0) {
+        showError('Chưa có dòng phụ đề tiếng Trung nào để dịch.');
+        return;
+      }
+
+      clearError();
+      const model = el.selectGeminiModel.value;
+      const style = el.selectStyle.value;
+      el.btnTranslateGemini.disabled = true;
+      setStepState(4, 3);
+
+      try {
+        const CHUNK_SIZE = 30;
+        const total = state.subtitles.length;
+        let doneCount = 0;
+
+        for (let i = 0; i < total; i += CHUNK_SIZE) {
+          const chunk = state.subtitles.slice(i, i + CHUNK_SIZE);
+          setStatus(`Đang dịch bằng Gemini (${model} • ${style}): ${doneCount}/${total} dòng...`, 20 + (doneCount / total) * 75);
+
+          const translated = await callGeminiTranslateChunk(chunk, apiKey, model, style);
+          const mapByIndex = new Map(translated.map(item => [Number(item.index), item]));
+
+          chunk.forEach((orig, offset) => {
+            const match = mapByIndex.get(orig.index) || translated[offset];
+            if (match && typeof match.vi === 'string') {
+              orig.vi = match.vi.trim();
+            }
+          });
+
+          doneCount += chunk.length;
+          renderSubtitleTable();
+          syncSubtitleOverlay(getCurrentMediaTime());
+        }
+
+        setStepState(0, 4);
+        setStatus(`Dịch hoàn tất ${total} dòng theo văn phong "${style}"!`, 100);
+      } catch (err) {
+        setStepState(0, 3);
+        setStatus('Dịch Gemini gặp lỗi.');
+        showError(err.message);
+      } finally {
+        el.btnTranslateGemini.disabled = false;
+      }
+    });
+
+    // =========================================================================
+    // SUBTITLE FORMATTERS (.SRT, .VTT, .TXT) & EXPORT
+    // =========================================================================
+    function getSubtitleTextForRow(row, langMode) {
+      const zh = (row.zh || '').trim();
+      const vi = (row.vi || '').trim();
+      if (langMode === 'bilingual') {
+        if (zh && vi) return `${zh}\n${vi}`;
+        return vi || zh;
+      }
+      return vi || zh;
+    }
+
+    function buildSRT(langMode) {
+      return state.subtitles.map((row, idx) => {
+        const start = secToSrtTime(srtTimeToSec(row.start));
+        const end = secToSrtTime(srtTimeToSec(row.end));
+        const text = getSubtitleTextForRow(row, langMode);
+        return `${idx + 1}\n${start} --> ${end}\n${text}`;
+      }).join('\n\n') + '\n';
+    }
+
+    function buildVTT(langMode) {
+      const body = state.subtitles.map((row, idx) => {
+        const start = secToSrtTime(srtTimeToSec(row.start)).replace(',', '.');
+        const end = secToSrtTime(srtTimeToSec(row.end)).replace(',', '.');
+        const text = getSubtitleTextForRow(row, langMode);
+        return `${idx + 1}\n${start} --> ${end}\n${text}`;
+      }).join('\n\n');
+      return `WEBVTT\n\n${body}\n`;
+    }
+
+    function buildTXT(langMode) {
+      return state.subtitles.map((row) => getSubtitleTextForRow(row, langMode)).join('\n\n') + '\n';
+    }
+
+    function triggerDownloadBlob(blobOrString, filename, mime = 'text/plain;charset=utf-8') {
+      const blob = blobOrString instanceof Blob ? blobOrString : new Blob([blobOrString], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    function exportSubtitle(ext) {
+      if (state.subtitles.length === 0) {
+        showError('Chưa có dữ liệu phụ đề để xuất.');
+        return;
+      }
+      clearError();
+      const base = sanitizeFilename(el.inputExportName.value);
+      const langMode = el.selectExportLang.value;
+
+      if (ext === 'srt') triggerDownloadBlob(buildSRT(langMode), `${base}.srt`);
+      if (ext === 'vtt') triggerDownloadBlob(buildVTT(langMode), `${base}.vtt`, 'text/vtt;charset=utf-8');
+      if (ext === 'txt') triggerDownloadBlob(buildTXT(langMode), `${base}.txt`);
+      setStatus(`Đã tải xuống file ${base}.${ext}`);
+    }
+
+    el.btnExportSRT.addEventListener('click', () => exportSubtitle('srt'));
+    el.btnExportVTT.addEventListener('click', () => exportSubtitle('vtt'));
+    el.btnExportTXT.addEventListener('click', () => exportSubtitle('txt'));
+
+    // =========================================================================
+    // USB DIRECT SAVE (FILE SYSTEM ACCESS API + AUTOMATIC DOWNLOAD FALLBACK)
+    // =========================================================================
+    async function pickUsbDirectory() {
+      if (!('showDirectoryPicker' in window)) {
+        return null;
+      }
+      try {
+        const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        state.usbDirHandle = handle;
+        el.usbFolderLabel.textContent = `📁 Thư mục USB đã chọn: ${handle.name}`;
+        el.usbFolderLabel.className = 'text-[11px] text-emerald-300 font-medium';
+        return handle;
+      } catch (err) {
+        if (err.name === 'AbortError') return undefined; // user cancelled
+        throw err;
+      }
+    }
+
+    el.btnPickUsb.addEventListener('click', async () => {
+      clearError();
+      if (!('showDirectoryPicker' in window) || !window.isSecureContext) {
+        showError('Trình duyệt hoặc môi trường hiện tại không hỗ trợ showDirectoryPicker (cần Chrome/Edge trên HTTPS hoặc localhost). Khi bấm Lưu, hệ thống sẽ tự động tải file về máy.');
+        return;
+      }
+      try {
+        await pickUsbDirectory();
+      } catch (err) {
+        showError(`Không thể mở thư mục USB: ${err.message}`);
+      }
+    });
+
+    async function writeFileToDirectory(dirHandle, filename, content) {
+      const fileHandle = await dirHandle.getFileHandle(filename, { create: true });
+      const writable = await fileHandle.createWritable();
+      await writable.write(content);
+      await writable.close();
+    }
+
+    el.btnSaveUsb.addEventListener('click', async () => {
+      if (state.subtitles.length === 0 && !state.videoUrl) {
+        showError('Chưa có video hoặc phụ đề để lưu.');
+        return;
+      }
+
+      clearError();
+      const base = sanitizeFilename(el.inputExportName.value);
+      const langMode = el.selectExportLang.value;
+      const srtContent = state.subtitles.length > 0 ? buildSRT(langMode) : null;
+
+      // Ensure video blob is ready if we have a remote video URL
+      let videoBlob = state.videoBlob;
+      if (!videoBlob && state.videoUrl) {
+        try {
+          setStatus('Đang tải dữ liệu video để chuẩn bị ghi...', 40);
+          const res = await fetch(state.videoUrl);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          videoBlob = await res.blob();
+          state.videoBlob = videoBlob;
+        } catch (err) {
+          showError(`Không thể tải file video để ghi USB (${err.message}). Vẫn tiến hành lưu file phụ đề .SRT.`);
+        }
+      }
+
+      const videoFileName = `${base}.${state.videoExt || 'mp4'}`;
+      const srtFileName = `${base}.srt`;
+
+      // Try File System Access API first
+      if ('showDirectoryPicker' in window && window.isSecureContext) {
+        try {
+          let dirHandle = state.usbDirHandle;
+          if (!dirHandle) {
+            dirHandle = await pickUsbDirectory();
+            if (dirHandle === undefined) return; // User cancelled picker
+          }
+
+          if (dirHandle) {
+            // Verify write permission
+            const perm = await dirHandle.queryPermission({ mode: 'readwrite' });
+            if (perm !== 'granted') {
+              const req = await dirHandle.requestPermission({ mode: 'readwrite' });
+              if (req !== 'granted') throw new Error('Chưa được cấp quyền ghi vào thư mục USB.');
+            }
+
+            setStatus(`Đang ghi file vào thư mục "${dirHandle.name}"...`, 70);
+            const savedList = [];
+
+            if (videoBlob) {
+              await writeFileToDirectory(dirHandle, videoFileName, videoBlob);
+              savedList.push(videoFileName);
+            }
+            if (srtContent) {
+              await writeFileToDirectory(dirHandle, srtFileName, new Blob([srtContent], { type: 'text/plain;charset=utf-8' }));
+              savedList.push(srtFileName);
+            }
+
+            setStatus(`✅ Đã ghi thành công vào USB (${dirHandle.name}): ${savedList.join(' + ')}`, 100);
+            return;
+          }
+        } catch (err) {
+          showError(`Ghi trực tiếp USB lỗi (${err.message}). Đang chuyển sang chế độ tải xuống tự động...`);
+        }
+      }
+
+      // Fallback: Auto download to machine
+      if (videoBlob) triggerDownloadBlob(videoBlob, videoFileName, videoBlob.type || 'video/mp4');
+      if (srtContent) triggerDownloadBlob(srtContent, srtFileName);
+      setStatus(`Đã kích hoạt tải về máy (Fallback): ${videoBlob ? videoFileName + ' + ' : ''}${srtFileName}`, 100);
+    });
+
+    // Boot
+    initConfig();
+  </script>
+</body>
+</html>
